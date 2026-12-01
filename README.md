@@ -19,6 +19,20 @@
 
 </div>
 
+## 文档与教程
+
+第一次使用建议按「入门 → 参数动画 → 教学场景」的顺序阅读。教程中的命令默认在仓库根目录执行。
+
+| 你想做什么 | 从这里开始 |
+| --- | --- |
+| 本地预览、生成第一张 SVG、理解依赖 | [入门指南](docs/getting-started.zh-CN.md) |
+| 自己写场景，让参数带动点和辅助线 | [教程：第一个参数驱动动画](docs/tutorial-trackers.zh-CN.md) |
+| 编排公式推导、坐标系和面积证明 | [教学开发说明](docs/teaching.zh-CN.md) |
+| 理解 Updater 依赖、时间和生命周期 | [动态几何说明](docs/dynamics.zh-CN.md) |
+| 让视频、章节和网页交互共用课程 | [课程指南](docs/lessons.zh-CN.md) |
+| 导出视频或更新展示站 | [视频导出](docs/demo-videos.md) · [网站维护](docs/website.zh-CN.md) |
+| 了解模块职责和设计取舍 | [架构说明](docs/architecture.zh-CN.md) |
+
 ## 从 Mooncakes 安装
 
 **`NoahZhao/moonmanim@0.1.0` 已发布。** 在已有 MoonBit 项目的根目录中添加引擎依赖：
@@ -172,6 +186,8 @@ math → geometry → mobject → animation
 ## 五分钟运行一个场景
 
 已验证工具链：Moon 0.1.20261104、moonc v0.10.20+65efd5b93、Node.js 22+、FFmpeg（视频导出需要）。
+
+只生成 SVG 时只需 MoonBit；预览已提交的网站只需 Node.js。首次安装、完整操作步骤和报错排查见[入门指南](docs/getting-started.zh-CN.md)。
 
 ```sh
 # 1. 获取仓库
