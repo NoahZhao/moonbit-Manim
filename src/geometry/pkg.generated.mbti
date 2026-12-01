@@ -76,6 +76,7 @@ pub struct PathMeasure {
 }
 pub fn PathMeasure::partial(Self, Double, Double) -> Path raise @errors.EngineError
 pub fn PathMeasure::point_at(Self, Double) -> @math.Vec3? raise @errors.EngineError
+pub fn PathMeasure::tangent_at(Self, Double) -> @math.Vec3? raise @errors.EngineError
 
 pub struct PathMorph {
   // private fields

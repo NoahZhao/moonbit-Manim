@@ -169,11 +169,17 @@ pub fn Lesson::sample(
     raise @errors.InvalidArgument("lesson time must be finite")
   }
   let time = time.max(0.0).min(self.duration)
-  let mut chapter = self.segments.length() - 1
-  for i, segment in self.segments {
+  // Find the first chapter whose end is strictly after time. Equality belongs
+  // to the next chapter; the final endpoint remains in the last chapter.
+  let mut chapter = 0
+  let mut high = self.segments.length() - 1
+  while chapter < high {
+    let middle = chapter + (high - chapter) / 2
+    let segment = self.segments[middle]
     if time < segment.start + segment.cue.duration {
-      chapter = i
-      break
+      high = middle
+    } else {
+      chapter = middle + 1
     }
   }
   let segment = self.segments[chapter]

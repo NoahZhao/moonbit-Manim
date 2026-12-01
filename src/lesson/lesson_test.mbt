@@ -143,3 +143,34 @@ test "invalid declarations fail before a lesson can be sampled" {
     @test.assert_raise(() => @lesson.Lesson::new([p], cues))
   }
 }
+
+///|
+test "large lesson random seeks agree with linear chapter reference" {
+  let cues : Array[@lesson.Cue] = []
+  let ends : Array[Double] = []
+  let mut total = 0.0
+  for i in 0..<257 {
+    let duration = (i % 7 + 1).to_double() / 60.0
+    total = total + duration
+    ends.push(total)
+    cues.push(@lesson.cue("chapter", "", duration))
+  }
+  let lesson = @lesson.Lesson::new([parameter()], cues)
+  // Visit in reverse order to detect accidental dependence on a seek cursor.
+  for i = ends.length() - 1; i >= 0; i = i - 1 {
+    for time in [ends[i] - 1.0e-10, ends[i], ends[i] + 1.0e-10] {
+      let mut expected = ends.length() - 1
+      for j, end in ends {
+        if time < end {
+          expected = j
+          break
+        }
+      }
+      let sample = lesson.sample(time)
+      @test.assert_eq(sample.chapter, expected)
+      @test.assert_eq(sample.get("x"), -2.0)
+    }
+  }
+  @test.assert_eq(lesson.sample(-1.0).chapter, 0)
+  @test.assert_eq(lesson.sample(total + 1.0).chapter, 256)
+}

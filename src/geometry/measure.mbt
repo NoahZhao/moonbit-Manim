@@ -223,6 +223,45 @@ pub fn PathMeasure::point_at(
 }
 
 ///|
+/// Unit tangent in source coordinates at the same location as point_at.
+/// At pen-up boundaries the outgoing contour wins, except fraction 1 uses the
+/// final endpoint. Empty paths and zero derivatives return None (no fallback
+/// direction is invented). metric_transform affects location, not direction.
+pub fn PathMeasure::tangent_at(
+  self : PathMeasure,
+  fraction : Double,
+) -> @math.Vec3? raise @errors.EngineError {
+  validate_interval(fraction, fraction)
+  let contours = self.path.contours()
+  if contours.is_empty() {
+    return None
+  }
+  let location = if fraction == 1.0 {
+    let ci = contours.length() - 1
+    { contour: ci, segment: contours[ci].segments().length() - 1, t: 1.0, }
+  } else if fraction == 0.0 || self.length == 0.0 {
+    { contour: 0, segment: 0, t: 0.0, }
+  } else {
+    self.locate(fraction * self.length, false)
+  }
+  let curve = contours[location.contour].segments()[location.segment]
+  // The common factor 3 cancels on normalization. de Casteljau evaluation
+  // avoids expanding the quadratic derivative polynomial.
+  let a = curve.p1.sub(curve.p0)
+  let b = curve.p2.sub(curve.p1)
+  let c = curve.p3.sub(curve.p2)
+  let direction = a.lerp(b, location.t).lerp(b.lerp(c, location.t), location.t)
+  if !direction.is_finite() {
+    raise @errors.InvalidArgument("path tangent exceeds finite precision")
+  }
+  if direction.x == 0.0 && direction.y == 0.0 && direction.z == 0.0 {
+    None
+  } else {
+    Some(direction.normalized())
+  }
+}
+
+///|
 /// Extract an arc-length interval using exact cubic subdivision. Disconnected
 /// contours stay disconnected; a contour stays closed only if selected in full.
 /// Equal fractions return an empty path. [0,1] preserves the original exactly.

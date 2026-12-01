@@ -207,3 +207,59 @@ test "invalid requests and exhausted length tolerance fail explicitly" {
   )
   @test.assert_raise(() => huge.measure())
 }
+
+///|
+test "arc tangents agree with analytic parabola and metric-space locations" {
+  let path = @geometry.Path::new([
+    @geometry.Contour::new([
+      {
+        p0: @math.Vec3::zero(),
+        p1: @math.Vec3::new(1.0 / 3.0, 0.0),
+        p2: @math.Vec3::new(2.0 / 3.0, 1.0 / 3.0),
+        p3: @math.Vec3::new(1.0, 1.0),
+      },
+    ]),
+  ])
+  for metric in [@math.Affine2::identity(), @math.Affine2::scaling(5.0, 0.5)] {
+    let measure = path.measure(metric_transform=metric)
+    for i in 0..<=20 {
+      let fraction = i.to_double() / 20.0
+      let p = measure.point_at(fraction).unwrap()
+      let tangent = measure.tangent_at(fraction).unwrap()
+      let expected = @math.Vec3::new(1.0, 2.0 * p.x).normalized()
+      @test.assert_eq(tangent.near(expected), true)
+      @test.assert_eq(tangent.length().is_close(1.0), true)
+    }
+  }
+}
+
+///|
+test "tangents preserve outgoing pen-up boundary and endpoint semantics" {
+  let a = @geometry.line(@math.Vec3::zero(), @math.Vec3::new(1.0, 0.0))
+  let b = @geometry.line(@math.Vec3::new(10.0, 0.0), @math.Vec3::new(10.0, 1.0))
+  let measure = @geometry.Path::new([a.contours()[0], b.contours()[0]]).measure()
+  @test.assert_eq(measure.tangent_at(0.0), Some(@math.Vec3::new(1.0, 0.0)))
+  @test.assert_eq(measure.tangent_at(0.5), Some(@math.Vec3::new(0.0, 1.0)))
+  @test.assert_eq(measure.tangent_at(1.0), Some(@math.Vec3::new(0.0, 1.0)))
+}
+
+///|
+test "undefined tangents and invalid fractions are explicit" {
+  @test.assert_eq(@geometry.Path::new([]).measure().tangent_at(0.5), None)
+  let zero = @geometry.line(@math.Vec3::zero(), @math.Vec3::zero()).measure()
+  for fraction in [0.0, 0.5, 1.0] {
+    @test.assert_eq(zero.tangent_at(fraction), None)
+  }
+  let origin = @math.Vec3::zero()
+  let measure = @geometry.Path::new([
+    @geometry.Contour::new([
+      { p0: origin, p1: origin, p2: origin, p3: @math.Vec3::new(8.0, 0.0), },
+    ]),
+  ]).measure()
+  @test.assert_eq(measure.tangent_at(0.0), None)
+  @test.assert_eq(measure.tangent_at(0.5), Some(@math.Vec3::new(1.0, 0.0)))
+  @test.assert_raise(() => measure.tangent_at(-0.1))
+  @test.assert_raise(() => measure.tangent_at(1.1))
+  @test.assert_raise(() => measure.tangent_at(0.0 / 0.0))
+  @test.assert_raise(() => measure.tangent_at(1.0 / 0.0))
+}

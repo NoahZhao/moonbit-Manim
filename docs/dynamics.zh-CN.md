@@ -93,6 +93,21 @@ npm run dynamics          # 完整视频；需要 FFmpeg
 设计参考本地 Manim CE 的 ValueTracker、Mobject Updater 与 Scene 更新生命周期，并采用适合 MoonBit 的场景所属句柄、静态类型回调及显式依赖声明。这里不承诺与 Python Manim 的任意回调行为兼容。
 
 
+## 按弧长获取路径朝向
+
+`PathMeasure.tangent_at(fraction)` 与 `point_at(fraction)` 使用同一个弧长索引定位，可以同时获取轨迹上的位置与单位切线，供箭头、运动标记或法线构造使用。建议在场景准备阶段测量一次，在更新器中复用索引：
+
+```moonbit
+let measure = @geometry.circle(1.0).measure()
+let position = measure.point_at(0.25)
+let direction = measure.tangent_at(0.25)
+// position / direction 都是 Vec3?，调用方应显式处理 None。
+```
+
+返回方向位于原始路径坐标系；`metric_transform` 只决定按什么距离定位，不会把返回方向转换到世界或屏幕坐标。若对象有父组或非均匀缩放，需要调用方变换方向并重新归一化。
+
+断开轮廓的边界使用下一段的起始方向，`fraction=1` 使用最后一段的终点方向。空路径或采样位置的导数为零时返回 `None`，不猜测备用方向；因此某些几何上有切线、但参数化端点速度为零的曲线也会返回 `None`。无效比例、非有限输入和方向计算溢出会明确报错。当前接口提供的是瞬时切线，不自动平滑尖角或消除方向翻转。
+
 ## 视频与交互共用课程
 
 割线案例已迁移到 `src/lessons/tangent/tangent.mbt`。离线入口 `src/cmd/dynamics/main.mbt` 与网页入口 `src/cmd/web/dynamics.mbt` 仅负责适配输出，共用参数、六个讲解章节、几何对象、公式与相机。上述 `Scene.play` API 仍适用于命令式动画；可随机拖动的课程使用声明式绝对时间采样，两种时间模型的边界见 [课程指南](lessons.zh-CN.md)。
