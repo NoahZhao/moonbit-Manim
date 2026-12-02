@@ -2,6 +2,11 @@
 package "NoahZhao/moonmanim/cmd/web"
 
 // Values
+pub fn describe_course(String) -> String
+
+pub fn explore_course(String, String) -> String
+
+pub fn render_course(String, Double) -> String
 
 // Errors
 

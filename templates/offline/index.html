@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MoonManim 离线课件</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="assets/player.css">
+  <script defer src="assets/engine.js"></script>
+  <script defer src="assets/course-data.js"></script>
+  <script defer src="assets/player.js"></script>
+</head>
+<body>
+  <header><a class="brand" href="index.html">MoonManim<span>.</span></a><span class="badge">离线互动课堂</span></header>
+  <main>
+    <section class="intro"><p class="eyebrow">观察 · 预测 · 亲手验证</p><h1 id="course-title">正在载入课件</h1><p id="description"></p></section>
+    <p id="error" role="alert" hidden></p>
+    <div class="workspace">
+      <section class="lesson-view" aria-label="课程画面与播放控制">
+        <div id="stage" role="img" aria-label="数学交互画面"></div>
+        <div class="transport"><button id="play" type="button" aria-pressed="false">播放讲解</button><label class="timeline-label" for="timeline">课程进度</label><input id="timeline" type="range" min="0" max="1" step="0.001" value="0"><output id="clock" for="timeline">0 / 0 秒</output></div>
+        <div class="phase"><span id="chapter-title"></span><p id="caption" aria-live="polite"></p></div>
+        <dl id="values" class="values" aria-label="当前计算结果"></dl>
+      </section>
+      <aside class="controls" aria-label="探索与章节">
+        <div class="mode-switch" role="group" aria-label="课堂模式"><button id="follow" type="button" aria-pressed="true">跟随讲解</button><button id="explore" type="button" aria-pressed="false">自由探索</button></div>
+        <p id="mode-hint">跟随章节观察变化，也可以接管当前参数。</p>
+        <div id="parameters"></div>
+        <div class="actions"><button id="reset" type="button">重置课程</button><button id="export" type="button">导出 SVG</button></div>
+        <h2>讲解章节</h2><nav id="chapters" aria-label="章节跳转"></nav>
+        <a class="worksheet-link" href="worksheet.md">打开学生记录单</a>
+      </aside>
+    </div>
+    <section id="media" class="media" hidden><h2>配套视频</h2><p>视频、音频和字幕均保存在本课件内。</p><video id="video" controls playsinline preload="none"><track id="captions" kind="subtitles" srclang="zh" label="中文字幕" default></video></section>
+    <section class="questions"><h2>带着问题探索</h2><ol id="questions"></ol></section>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+  <footer>本课件无需联网。改变参数，观察数学关系，再回到讲解。</footer>
+  <audio id="audio" preload="none"></audio>
+</body>
+</html>

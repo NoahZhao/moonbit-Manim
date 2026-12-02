@@ -1,4 +1,5 @@
 import {
+  "NoahZhao/moonmanim/lesson",
   "NoahZhao/moonmanim/lessons/tangent",
   "NoahZhao/moonmanim/animation",
   "NoahZhao/moonmanim/coordinates",
@@ -13,3 +14,7 @@ import {
 }
 
 pkgtype(kind: "executable")
+
+import {
+  "moonbitlang/core/test",
+} for "wbtest"

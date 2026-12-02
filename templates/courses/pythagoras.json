@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "id": "pythagoras-class",
+  "template": "pythagoras",
+  "title": "用面积重排理解勾股定理",
+  "description": "移动四个全等直角三角形，比较重排前后的剩余面积。",
+  "parameters": [
+    {
+      "key": "a",
+      "label": "直角边 a",
+      "initial": 2,
+      "min": 0.5,
+      "max": 4,
+      "step": 0.1,
+      "unit": ""
+    },
+    {
+      "key": "b",
+      "label": "直角边 b",
+      "initial": 3,
+      "min": 0.5,
+      "max": 4,
+      "step": 0.1,
+      "unit": ""
+    },
+    {
+      "key": "progress",
+      "label": "重排进度",
+      "initial": 0,
+      "min": 0,
+      "max": 1,
+      "step": 0.01,
+      "unit": ""
+    }
+  ],
+  "chapters": [
+    {
+      "title": "观察原始拼图",
+      "caption": "找出四个全等三角形和中心空隙。",
+      "duration": 2,
+      "targets": []
+    },
+    {
+      "title": "重排三角形",
+      "caption": "比较两个端点的剩余面积。",
+      "duration": 4,
+      "targets": [
+        {
+          "key": "progress",
+          "value": 1,
+          "easing": "smooth"
+        }
+      ]
+    },
+    {
+      "title": "换一组边长",
+      "caption": "检验 a=3、b=4 的情况。",
+      "duration": 4,
+      "targets": [
+        {
+          "key": "a",
+          "value": 3,
+          "easing": "smooth"
+        },
+        {
+          "key": "b",
+          "value": 4,
+          "easing": "smooth"
+        }
+      ]
+    }
+  ],
+  "worksheet": [
+    "解释为什么重排前后剩余面积相等。",
+    "改变两条直角边，检查 a²+b² 与 c² 的关系。"
+  ],
+  "teacherNotes": [
+    "重排使用四个全等三角形的平移；比较端点的覆盖关系。",
+    "动画中间状态用于展示移动过程，不作为每一时刻都无重叠的证明。"
+  ]
+}

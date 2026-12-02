@@ -30,6 +30,8 @@ let h = sample.get("h")
 
 章节定位使用二分查找，单次 `sample` 的章节查找成本为 O(log N)，参数求值仍为 O(P)，其中 N 是章节数、P 是参数数。采样不保存播放游标，正向播放、逆向跳转和随机查询共享同一套边界规则。`sample_progress` 为保留归一化章节边界的精确匹配，仍会扫描章节起点。
 
+配置化课程通过同一个 `Lesson` 核心处理章节与参数，提供 `describeCourse`、`renderCourse`、`exploreCourse` 浏览器入口。模板创建、校验和离线交付见[创作教程](course-authoring.zh-CN.md)。
+
 ## 浏览器接口
 
 ```js

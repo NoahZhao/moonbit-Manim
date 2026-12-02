@@ -2,7 +2,7 @@
 
 [返回 README](../README.md) · [入门指南](getting-started.zh-CN.md) · [产品价值与商业化路线](product-value.zh-CN.md)
 
-本流程面向要备课、审稿或向课程团队交付素材的作者。示例是现有的割线与切线课程：视频、章节关键帧和参数状态来自同一套已提交资产，学生记录单与教师指南围绕这套模型设计。
+本流程面向要备课、审稿或向课程团队交付课件的作者。默认打包现有的割线与切线课程，也支持从[模板配置](course-authoring.zh-CN.md)创建矩阵、勾股定理和割线课程。交付目录包含完整的本地播放器和 MoonBit 浏览器引擎，不依赖在线展示站。
 
 ## 生成并验收
 
@@ -22,14 +22,17 @@ node output/lesson-pack/verify.cjs
 npm run lesson:pack -- --out output/derivative-class-b --title "导数：从割线到切线"
 ```
 
-`--title` 只修改材料标题，不会改变函数、动画内容或视频中的文字。当前仅支持 `tangent` 课程；它还不是通用课程编辑器。
+`--title` 修改课件页面与材料标题，不会改变已有视频中的文字。要修改参数、章节、问题和教师说明，请按[模板创作教程](course-authoring.zh-CN.md)创建 JSON，再用 `npm run lesson:pack -- --course courses/my-matrix.json --out output/my-matrix` 打包。自定义课件没有自动生成的视频或旁白。
 
 ## 交付物与用途
 
 | 文件 | 用途 |
 | --- | --- |
+| `index.html`、`assets/` | 离线播放器、引擎和课程数据，支持章节播放、参数探索和 SVG 导出 |
+| `serve.cjs` | 可选的本地预览服务器，仅监听 127.0.0.1，无额外 npm 依赖 |
+| `course.json` | 自定义课件的原始配置；内置课件不包含此文件 |
 | `frames/01.svg` 至 `06.svg` | 可缩放矢量关键帧，用于出版或后续排版 |
-| `frames/01.png` 至 `06.png` | 1280×720 位图，可插入幻灯片与讲义 |
+| `frames/*.png` | 可插入幻灯片与讲义；割线 1280×720，矩阵和勾股定理 960×600 |
 | `media/tangent.mp4` | 已有带旁白的视频；可离线播放 |
 | `media/tangent.m4a`、`tangent.vtt` | 单独音轨与 WebVTT 字幕；字幕需播放器手动加载或平台接入 |
 | `worksheet.md` | 发给学生的预测、观察与解释记录单 |
@@ -39,7 +42,7 @@ npm run lesson:pack -- --out output/derivative-class-b --title "导数：从割�
 | `manifest.json`、`verify.cjs` | 版本与文件清单、SHA-256 校验，便于接收方发现漏件或传输损坏 |
 | `licenses/` | 项目及公式矢量资产的许可与来源说明 |
 
-六张图各选取一个章节中点，不代表整段动画的所有状态。SVG/PNG 不含导出器额外叠加的视频标题；章节名称和说明保存在讲义、JSON 与 CSV 中。
+默认割线课件有六张图，自定义课件每章一张；各图选取章节中点，不代表整段动画的所有状态。SVG/PNG 不含导出器额外叠加的视频标题；章节名称和说明保存在讲义、JSON 与 CSV 中。
 
 ## 在课堂上怎样用
 
@@ -48,11 +51,13 @@ npm run lesson:pack -- --out output/derivative-class-b --title "导数：从割�
 3. 再固定 h=0，让学生比较 x=-2、0、2 处的切线，解释斜率的符号。
 4. 用关键帧整理讨论结果。教师指南提供本例答案，也提醒观察一个例子不等于证明任意函数可导。
 
-接收方查看图片、音视频和 Markdown 不需要安装项目依赖；Markdown 也可以作为普通文本查看。文件校验只需要 Node.js。参数探索通过在线展示站进行，**本包不提供离线交互运行时**。
+接收方直接打开 `index.html` 即可使用课件。页面、脚本、图片和媒体都来自交付目录，无需联网；Markdown 也可以作为普通文本查看。如果浏览器限制本地媒体或字幕，可运行 `node serve.cjs`，访问 `http://127.0.0.1:4174/`，按 `Ctrl+C` 退出。服务器与文件校验需要 Node.js 22+，都不需要 `npm ci`。端口被占用时可设置 `PORT=8080 node serve.cjs`。
 
 ## 内容团队怎样验收
 
-先在独立目录运行 `node verify.cjs`，再检查标题、六章顺序、图片和视频能否打开，以及学生单与教师答案是否分开发放。需要核对数学状态时，可以读取 `lesson.json` 的 `checkpoints[].values`，与对应 PNG/SVG 比较。
+先在独立目录运行 `node verify.cjs`，再检查标题、章节顺序、交互、图片和可选视频能否打开，以及学生单与教师答案是否分开发放。需要核对数学状态时，可以读取 `lesson.json` 的 `checkpoints[].values`，与对应 PNG/SVG 比较。
+
+清单增加 `offlineInteractive: true` 与本地入口 `interactionUrl: "index.html"`，资源均参与文件校验。
 
 清单的 `format` 为 `moonmanim-lesson-pack`，`version` 为 `1`。它是当前交付格式，尚未承诺为长期稳定的平台 SDK。`source.revision` 记录打包时的 Git 提交，`workingTreeDirty` 表示是否存在本地未提交改动；源码压缩包没有 Git 信息时两者为 `null`。`engineSha256` 标识本次实际用于渲染的浏览器引擎，不能据提交号假设它已经重新构建。
 

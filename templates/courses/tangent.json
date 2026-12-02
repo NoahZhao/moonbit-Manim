@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "id": "tangent-class",
+  "template": "tangent",
+  "title": "割线如何变成切线",
+  "description": "改变两点间距和观察位置，比较差商与导数。",
+  "parameters": [
+    {
+      "key": "x",
+      "label": "观察位置 x",
+      "initial": -1.5,
+      "min": -3,
+      "max": 3,
+      "step": 0.05,
+      "unit": ""
+    },
+    {
+      "key": "h",
+      "label": "两点间距 h",
+      "initial": 2,
+      "min": 0,
+      "max": 2,
+      "step": 0.01,
+      "unit": ""
+    }
+  ],
+  "chapters": [
+    {
+      "title": "观察两点",
+      "caption": "先预测割线的斜率。",
+      "duration": 2,
+      "targets": []
+    },
+    {
+      "title": "两点靠近",
+      "caption": "固定 x，让 h 趋近零。",
+      "duration": 4,
+      "targets": [
+        {
+          "key": "h",
+          "value": 0,
+          "easing": "smooth"
+        }
+      ]
+    },
+    {
+      "title": "移动切点",
+      "caption": "比较下降区间与上升区间。",
+      "duration": 4,
+      "targets": [
+        {
+          "key": "x",
+          "value": 2,
+          "easing": "smooth"
+        }
+      ]
+    }
+  ],
+  "worksheet": [
+    "固定 x=-1.5，比较 h=2、1、0.1、0 时的斜率。",
+    "令 h=0，比较 x=-2、0、2 时的切线方向。"
+  ],
+  "teacherNotes": [
+    "本模板固定使用 f(x)=x²/4；差商为 (2x+h)/4，导数为 x/2。",
+    "h=0 时使用解析导数；观察本例不能证明任意函数可导。"
+  ]
+}

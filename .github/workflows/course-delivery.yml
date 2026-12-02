@@ -1,0 +1,38 @@
+name: Check course authoring and offline delivery
+
+on:
+  push:
+    paths:
+      - 'scripts/course*'
+      - 'scripts/package-lesson*'
+      - 'scripts/verify-lesson-pack.cjs'
+      - 'templates/**'
+      - 'site/assets/engine.js'
+      - 'package*.json'
+      - '.github/workflows/course-delivery.yml'
+  pull_request:
+    paths:
+      - 'scripts/course*'
+      - 'scripts/package-lesson*'
+      - 'scripts/verify-lesson-pack.cjs'
+      - 'templates/**'
+      - 'site/assets/engine.js'
+      - 'package*.json'
+      - '.github/workflows/course-delivery.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lesson:pack:check
+      - run: npm run course:test
+      - run: npm run site:check

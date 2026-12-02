@@ -340,13 +340,18 @@ extern "js" fn install(
   callback : (String, Double, Double, Double, Double) -> String,
   describe : () -> String,
   lesson : (Double) -> String,
+  describe_course : (String) -> String,
+  render_course : (String, Double) -> String,
+  explore_course : (String, String) -> String,
 ) -> Unit =
-  #| (callback, describe, lesson) => { globalThis.MoonManim = Object.freeze({ render: callback, describeLesson: describe, renderLesson: lesson }); }
+  #| (callback, describe, lesson, describeCourse, renderCourse, exploreCourse) => { globalThis.MoonManim = Object.freeze({ render: callback, describeLesson: describe, renderLesson: lesson, describeCourse, renderCourse, exploreCourse }); }
 
 ///|
 #cfg(target="js")
 fn main {
-  install(render, describe_lesson, render_lesson)
+  install(
+    render, describe_lesson, render_lesson, describe_course, render_course, explore_course,
+  )
 }
 
 ///|

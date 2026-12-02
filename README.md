@@ -36,9 +36,20 @@ npm run lesson:pack
 node output/lesson-pack/verify.cjs
 ```
 
-`output/lesson-pack/` 包含割线课程的六组 SVG/PNG 关键帧、视频与字幕、学生记录单、教师指南、章节 CSV 和课程 JSON。图片、视频与讲义可以离线使用；参数交互仍通过在线链接访问。打包使用已提交的浏览器引擎和媒体，不要求 MoonBit 或 FFmpeg，且不会覆盖已有交付目录。
+`output/lesson-pack/` 包含交互播放器、MoonBit 浏览器引擎、六组 SVG/PNG 关键帧、视频与字幕、学生记录单、教师指南及章节数据。打开其中的 `index.html` 即可离线交互；如浏览器限制本地媒体，运行 `node output/lesson-pack/serve.cjs`，再访问 `http://127.0.0.1:4174/`。整个课件不依赖外部网络。打包不要求 MoonBit 或 FFmpeg，且不会覆盖已有交付目录。
 
-这让项目从“能演示效果”进一步走到“能交给教师和内容团队使用”。完整操作与验收见[课堂交付教程](docs/classroom-delivery.zh-CN.md)。目前交付包只支持割线课程，其余案例仍按原有工作流使用。
+完整操作与验收见[课堂交付教程](docs/classroom-delivery.zh-CN.md)。接收方只需浏览器；本地服务器和文件校验工具需要 Node.js 22+。
+
+### 用模板制作自己的课程
+
+```sh
+npm run course:new -- --template matrix --out courses/my-matrix.json
+# 编辑 JSON 中的标题、参数、章节目标与课堂问题，再校验和打包：
+npm run course:check -- courses/my-matrix.json
+npm run lesson:pack -- --course courses/my-matrix.json --out output/my-matrix
+```
+
+现有模板为 `tangent`（割线与切线）、`matrix`（矩阵变换）、`pythagoras`（面积重排）。课程的绝对时间采样、参数校验与图形仍由 MoonBit 执行。修改模板课程不必重新编译引擎；自定义课程使用可配置时间线，不复用原有视频和旁白。详见[模板创作教程](docs/course-authoring.zh-CN.md)。
 
 ## 未来商业价值在哪里
 
@@ -53,6 +64,7 @@ node output/lesson-pack/verify.cjs
 | 你想做什么 | 从这里开始 |
 | --- | --- |
 | 直接拿现有课程备课、发放材料与验收交付 | [课堂交付教程](docs/classroom-delivery.zh-CN.md) |
+| 用 JSON 配置自己的章节、参数与课堂问题 | [模板创作教程](docs/course-authoring.zh-CN.md) |
 | 了解用户价值、未来付费方向和验证路线 | [实用价值与商业化路线](docs/product-value.zh-CN.md) |
 | 本地预览、生成第一张 SVG、理解依赖 | [入门指南](docs/getting-started.zh-CN.md) |
 | 自己写场景，让参数带动点和辅助线 | [教程：第一个参数驱动动画](docs/tutorial-trackers.zh-CN.md) |
@@ -282,7 +294,7 @@ fn main raise {
 
 ## 质量与可复现性
 
-- **92 项 MoonBit 测试**：覆盖几何精度、弧长与切线方向、对象生命周期、动画时钟、Updater 依赖、公式项匹配、课程边界和探索隔离。
+- **94 项 MoonBit 测试**：覆盖几何精度、弧长与切线方向、对象生命周期、动画时钟、Updater 依赖、公式项匹配、课程边界、模板采样和探索隔离。
 - **跨端检查**：原生适配器与已提交的浏览器 JavaScript 在课程检查点比较章节、参数和 SVG 坐标。
 - **逐帧导出检查**：视频导出器检查帧序号、帧数、尺寸、结束记录和编码器退出状态。
 - **静态部署**：GitHub Pages 直接发布已编译资产，不要求线上安装 MoonBit；每次 `site/` 变更由 GitHub Actions 检查后部署。
@@ -296,6 +308,7 @@ moon test --target native --release --deny-warn
 npm run site:check
 npm run lesson:check
 npm run lesson:pack:check
+npm run course:test
 ```
 
 ## 项目结构

@@ -18,6 +18,9 @@
     "lesson:check": "node scripts/check-lessons.cjs",
     "lesson:pack": "node scripts/package-lesson.cjs",
     "lesson:pack:check": "node --test scripts/package-lesson.test.cjs",
+    "course:new": "node scripts/course.cjs new",
+    "course:check": "node scripts/course.cjs check",
+    "course:test": "node --test scripts/course.test.cjs",
     "narration:check": "node scripts/check-narration.cjs",
     "site:serve": "node scripts/serve-site.cjs"
   },
