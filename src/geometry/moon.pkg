@@ -6,5 +6,6 @@ import {
 
 import {
   "moonbitlang/core/test",
+  "moonbitlang/core/bench",
   "moonbitlang/core/math" @scalar,
 } for "test"

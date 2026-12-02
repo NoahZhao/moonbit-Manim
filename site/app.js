@@ -4,6 +4,8 @@
   const $ = (selector) => document.querySelector(selector);
   const $$ = (selector) => [...document.querySelectorAll(selector)];
   const stage = $('#lab-stage');
+  const presentLab = window.MoonManimPlayback.createPresenter(stage);
+  const presentHero = window.MoonManimPlayback.createPresenter($('#hero-stage'));
   const progress = $('#progress');
   const narrationAudio = $('#narration-audio');
   let audioRequest = 0;
@@ -82,8 +84,8 @@
   let labVisible = true;
   let heroVisible = true;
   let animationTime = 0;
-  let previousTime = 0;
-  let previousDraw = 0;
+  let previousTime = null;
+  let previousReadout = 0;
   let engineReady = false;
   let toastTimer;
   let draggedControl = null;
@@ -249,15 +251,25 @@
     [0, 1].forEach((index) => {
       const x = index === 0 ? 292.5 : 667.5;
       const y = 300 - 75 * state.parameters[index];
-      const group = document.createElementNS(ns, 'g');
-      group.classList.add('curve-drag');
-      group.dataset.control = String(index);
-      group.innerHTML = `<circle cx="${x}" cy="${y}" r="23" fill="transparent"/><circle class="handle-visible" cx="${x}" cy="${y}" r="6"/><text x="${x + 13}" y="${y - 12}">P${index + 1}</text>`;
-      svg.append(group);
+      let group = svg.querySelector(`[data-control="${index}"]`);
+      if (!group) {
+        group = document.createElementNS(ns, 'g');
+        group.classList.add('curve-drag');
+        group.dataset.control = String(index);
+        group.innerHTML = '<circle r="23" fill="transparent"/><circle class="handle-visible" r="6"/><text></text>';
+        group.querySelector('text').textContent = `P${index + 1}`;
+        svg.append(group);
+      }
+      group.querySelectorAll('circle').forEach(circle => {
+        circle.setAttribute('cx', x);
+        circle.setAttribute('cy', y);
+      });
+      group.querySelector('text').setAttribute('x', x + 13);
+      group.querySelector('text').setAttribute('y', y - 12);
     });
   }
 
-  function drawLab() {
+  function drawLab(updateReadout = true) {
     progress.value = String(state.progress * 100);
     $('#progress-value').textContent = `${Math.round(state.progress * 100)}%`;
     if (!engineReady) return;
@@ -287,16 +299,16 @@
         $('#presets').hidden = follow;
         syncParameters();
       } else { $('#presets').hidden = false; }
-      stage.innerHTML = lastFrame.svg;
-      const svg = stage.querySelector('svg');
+      const svg = presentLab(lastFrame.svg, state.scene);
       svg.setAttribute('role', 'img');
       svg.setAttribute('aria-label', scenes[state.scene].title);
+      if (state.scene === 'bezier') controlPoints();
+      if (!updateReadout) return;
       const values = lastFrame.values;
       if (state.scene === 'matrix') {
         $('#math-readout').innerHTML = `<div class="matrix-wrap"><div class="matrix-display"><span>${format(values.a)}</span><span>${format(values.c)}</span><span>${format(values.b)}</span><span>${format(values.d)}</span></div></div><div class="metric"><small>det(A)</small><strong>${format(values.determinant)}</strong></div>`;
         $('#insight').textContent = Math.abs(values.determinant) < 0.001 ? '面积变成了 0：整个平面被压缩到一条线上，空间失去一个维度。' : values.determinant < 0 ? `面积变为原来的 ${format(Math.abs(values.determinant))} 倍；负号表示图形的朝向发生翻转。` : `面积变为原来的 ${format(values.determinant)} 倍。行列式告诉你空间如何伸缩。`;
       } else if (state.scene === 'bezier') {
-        controlPoints();
         $('#math-readout').innerHTML = `<div class="equation">B(t) <span style="color:#a7afbd">∿</span></div><div class="metric"><small>已绘弧长 / 总弧长</small><strong>${format(values.drawn)} <span style="font-size:11px;color:#939dad">/ ${format(values.length)}</span></strong></div>`;
         $('#insight').textContent = '进度表示弧长比例，而非贝塞尔参数 t。匀速描绘的计算，由引擎的 PathMeasure 完成。';
       } else if (state.scene === 'pythagoras') {
@@ -451,31 +463,31 @@
   }
   $('#engine-status').textContent = 'ENGINE READY / MoonBit → JavaScript → SVG';
   function drawHero(alpha, angle) {
-    $('#hero-stage').innerHTML = frame('morph', alpha, [0, 0, angle]).svg;
+    presentHero(frame('morph', alpha, [0, 0, angle]).svg);
     $('#hero-progress').textContent = alpha.toFixed(3);
   }
   drawHero(0.35, 0.3);
   function animate(time) {
-    const delta = previousTime ? Math.min((time - previousTime) / 1000, 0.1) : 0;
+    const delta = previousTime === null ? 0 : (time - previousTime) / 1000;
     previousTime = time;
     if (!document.hidden) {
       if (!heroPaused && heroVisible) heroTime += delta;
       if (state.playing && labVisible && state.scene !== 'tangent') animationTime += delta;
-      if (time - previousDraw >= 1000 / 30) {
-        previousDraw = time;
-        if (!heroPaused && heroVisible) drawHero((1 - Math.cos(heroTime * 0.65)) / 2, heroTime * 0.15);
-        if (state.playing && labVisible) {
-          if (state.scene === 'tangent') {
-            state.progress = Math.min(1, narrationAudio.currentTime / lesson.duration);
-            if (narrationAudio.ended) setPlaying(false);
-          } else state.progress = state.scene === 'bezier' || scenes[state.scene].loop
-            ? (animationTime / 6) % 1
-            : (1 - Math.cos(animationTime * Math.PI / 4)) / 2;
-          drawLab();
-        }
+      if (!heroPaused && heroVisible) drawHero((1 - Math.cos(heroTime * 0.65)) / 2, heroTime * 0.15);
+      if (state.playing && labVisible) {
+        if (state.scene === 'tangent') {
+          state.progress = Math.min(1, narrationAudio.currentTime / lesson.duration);
+          if (narrationAudio.ended) setPlaying(false);
+        } else state.progress = state.scene === 'bezier' || scenes[state.scene].loop
+          ? (animationTime / 6) % 1
+          : (1 - Math.cos(animationTime * Math.PI / 4)) / 2;
+        const updateReadout = time - previousReadout >= 1000 / 15;
+        if (updateReadout) previousReadout = time;
+        drawLab(updateReadout);
       }
     }
     requestAnimationFrame(animate);
   }
+  document.addEventListener('visibilitychange', () => { previousTime = null; });
   requestAnimationFrame(animate);
 })();

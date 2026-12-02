@@ -180,18 +180,33 @@ fn PathMeasure::locate(
     // prefix lengths instead of interpolating t between table entries.
     let mut a = 0.0
     let mut b = 1.0
+    let mut u = desired / length
     for _ in 0..<48 {
-      let u = a * 0.5 + b * 0.5
       let (prefix, _) = span.curve.split(u)
       let (lower, upper) = length_bounds(prefix)
       let estimate = lower * 0.5 + upper * 0.5
+      let residual = estimate - desired
+      // Solve to a small relative distance error without changing subdivision
+      // bounds. Keep a bracket for stationary derivatives and cusps.
+      if residual.abs() <= length * 1.0e-13 {
+        break
+      }
       if estimate < desired {
         a = u
       } else {
         b = u
       }
+      // The prefix's last control edge gives the derivative at u. Newton
+      // usually converges in a few steps; bisect when it leaves the bracket.
+      let speed = prefix.p3.sub(prefix.p2).length() * (3.0 / u)
+      let next = u - residual / speed
+      u = if @math.finite(next) && next > a && next < b {
+        next
+      } else {
+        a * 0.5 + b * 0.5
+      }
     }
-    span.t0 + (span.t1 - span.t0) * (a * 0.5 + b * 0.5)
+    span.t0 + (span.t1 - span.t0) * u
   }
   { contour: span.contour, segment: span.segment, t, }
 }

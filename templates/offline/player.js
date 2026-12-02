@@ -8,6 +8,8 @@
   const source = data?.config ? JSON.stringify(data.config) : null;
   const fields = [];
   const audio = $('audio');
+  const present = globalThis.MoonManimPlayback.createPresenter($('stage'));
+  const valueFields = new Map();
   let lastTick = null;
   let playbackRequest = 0;
   const format = value => Number(value.toFixed(4)).toString();
@@ -30,7 +32,7 @@
         : (state.exploring ? parse(engine.render('tangent', 0, state.parameters.x, state.parameters.h, 0)) : parse(engine.renderLesson(state.progress)));
       if (!state.exploring) state.parameters = frame.parameters || { x: frame.values.x, h: frame.values.gap };
       state.frame = frame;
-      $('stage').innerHTML = frame.svg;
+      present(frame.svg);
       $('stage').setAttribute('aria-label', data.title + '：' + (state.exploring ? '自由探索' : frame.title));
       $('chapter-title').textContent = state.exploring ? '自由探索' : frame.title;
       const caption = state.exploring ? '调整参数，验证你的预测。返回讲解会恢复暂停时刻。' : frame.phase;
@@ -42,13 +44,21 @@
         input.value = state.parameters[parameter.key];
         output.value = format(state.parameters[parameter.key]) + parameter.unit;
       }
-      $('values').replaceChildren();
       const labels = { x: '观察位置 x', y: '函数值 y', gap: '间距 h', slope: '割线斜率', derivative: '导数', determinant: '行列式', a2: '面积 a²', b2: '面积 b²', c2: '面积 c²' };
       for (const [key, value] of Object.entries(frame.values)) {
-        const item = document.createElement('div'); item.className = 'value';
-        const term = document.createElement('dt'); term.textContent = labels[key] || key;
-        const definition = document.createElement('dd'); definition.textContent = format(value);
-        item.append(term, definition); $('values').append(item);
+        if (!valueFields.has(key)) {
+          const item = document.createElement('div'); item.className = 'value';
+          const term = document.createElement('dt'); term.textContent = labels[key] || key;
+          const definition = document.createElement('dd');
+          item.append(term, definition); $('values').append(item);
+          valueFields.set(key, { item, definition });
+        }
+        const definition = valueFields.get(key).definition;
+        const text = format(value);
+        if (definition.textContent !== text) definition.textContent = text;
+      }
+      for (const [key, field] of valueFields) {
+        if (!Object.hasOwn(frame.values, key)) { field.item.remove(); valueFields.delete(key); }
       }
       [...$('chapters').children].forEach((button, index) => button.setAttribute('aria-current', String(!state.exploring && frame.chapter === index)));
       $('follow').setAttribute('aria-pressed', String(!state.exploring));
@@ -64,8 +74,7 @@
     draw();
   }
   function tick(timestamp) {
-    if (state.playing) {
-      if (lastTick !== null && timestamp - lastTick < 32) { requestAnimationFrame(tick); return; }
+    if (state.playing && !document.hidden) {
       if (data.media) state.progress = Math.min(1, audio.currentTime / data.metadata.duration);
       else if (lastTick !== null) state.progress = Math.min(1, state.progress + (timestamp - lastTick) / 1000 / data.metadata.duration);
       lastTick = timestamp;
@@ -74,6 +83,7 @@
     }
     requestAnimationFrame(tick);
   }
+  document.addEventListener('visibilitychange', () => { lastTick = null; });
   try {
     if (!data || !engine) throw new Error('缺少课程数据或引擎文件，请重新复制完整课件');
     document.title = data.title + ' · MoonManim';

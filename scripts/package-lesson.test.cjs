@@ -28,6 +28,9 @@ test('actual lesson exports a portable, deterministic and verifiable teaching pa
   assert.equal(verifyPack(out).title, title);
   const lesson = JSON.parse(fs.readFileSync(path.join(out, 'lesson.json')));
   assert.equal(lesson.checkpoints.length, 6);
+  assert.ok(fs.readFileSync(path.join(out, 'index.html'), 'utf8').includes('assets/playback.js'));
+  assert.equal(fs.readFileSync(path.join(out, 'assets/playback.js'), 'utf8'),
+    fs.readFileSync(path.join(__dirname, '../site/assets/playback.js'), 'utf8'));
   assert.equal(lesson.narration.source, 'media/tangent.m4a');
   assert.equal(lesson.chapters.reduce((sum, c) => sum + c.duration, 0), lesson.duration);
   for (const [i, frame] of lesson.checkpoints.entries()) {

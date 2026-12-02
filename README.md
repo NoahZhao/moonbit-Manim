@@ -73,6 +73,7 @@ npm run lesson:pack -- --course courses/my-matrix.json --out output/my-matrix
 | 让视频、章节和网页交互共用课程 | [课程指南](docs/lessons.zh-CN.md) |
 | 导出视频或更新展示站 | [视频导出](docs/demo-videos.md) · [网站维护](docs/website.zh-CN.md) |
 | 了解模块职责和设计取舍 | [架构说明](docs/architecture.zh-CN.md) |
+| 复现核心性能基准与 60/120 Hz 播放检查 | [性能与流畅度](docs/performance.zh-CN.md) |
 
 ## 从 Mooncakes 安装
 
@@ -294,7 +295,8 @@ fn main raise {
 
 ## 质量与可复现性
 
-- **94 项 MoonBit 测试**：覆盖几何精度、弧长与切线方向、对象生命周期、动画时钟、Updater 依赖、公式项匹配、课程边界、模板采样和探索隔离。
+- **100 项 MoonBit 测试**：覆盖几何精度、弧长与切线方向、对象生命周期、动画时钟、Updater 依赖、公式项匹配、课程边界、模板采样、缓存失效和探索隔离。
+- **流畅度与性能**：共享层级按帧复用变换，弧长反解使用带区间保护的 Newton 迭代；网页与离线课件按屏幕刷新更新 SVG，并复用路径和拖拽节点。基准与验证方法见[性能说明](docs/performance.zh-CN.md)。
 - **跨端检查**：原生适配器与已提交的浏览器 JavaScript 在课程检查点比较章节、参数和 SVG 坐标。
 - **逐帧导出检查**：视频导出器检查帧序号、帧数、尺寸、结束记录和编码器退出状态。
 - **静态部署**：GitHub Pages 直接发布已编译资产，不要求线上安装 MoonBit；每次 `site/` 变更由 GitHub Actions 检查后部署。

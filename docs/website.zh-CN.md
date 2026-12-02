@@ -40,6 +40,8 @@ npm run site:serve
 
 修改 `site/index.html`、`site/styles.css` 或 `site/app.js` 后，刷新本地页面即可。所有资源采用相对路径，以兼容 GitHub Pages 的仓库子路径。页面中的仓库链接和社交预览地址使用当前项目地址；迁移或更名时需要同步修改。
 
+`site/assets/playback.js` 是网站和离线课件共用的 SVG 节点更新器，只接收 MoonBit `svg_frame()` 的逐行输出。变更渲染格式或播放器后，运行 `npm run playback:check`，验证节点复用、覆盖层、60/120 Hz 播放与课程时间；性能基准见[性能说明](performance.zh-CN.md)。
+
 ### 更新 MoonBit 交互逻辑
 
 普通实验编辑 `src/cmd/web/main.mbt`；割线课程编辑 `src/lessons/tangent/tangent.mbt`。然后运行：

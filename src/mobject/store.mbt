@@ -76,11 +76,19 @@ pub struct Store {
   priv free : Array[Int32]
   priv mut next_order : Int64
   priv mut count : Int32
+  priv mut draw_order : Array[Int32]?
 }
 
 ///|
 pub fn Store::new() -> Store {
-  { owner: [()], slots: [], free: [], next_order: 0L, count: 0, }
+  {
+    owner: [()],
+    slots: [],
+    free: [],
+    next_order: 0L,
+    count: 0,
+    draw_order: None,
+  }
 }
 
 ///|
@@ -135,6 +143,7 @@ pub fn Store::add(
   }
   self.next_order = self.next_order + 1L
   self.count = self.count + 1
+  self.draw_order = None
   { owner: self.owner, slot: index, generation: self.slots[index].generation, }
 }
 
@@ -203,6 +212,10 @@ pub fn Store::set(
 ) -> Unit raise @errors.EngineError {
   let entry = self.entry(id)
   state.validate()
+  if state.z_index != entry.state.z_index ||
+    (state.path is Some(_)) != (entry.state.path is Some(_)) {
+    self.draw_order = None
+  }
   self.slots[id.slot].entry = Some({ ..entry, state, })
 }
 
@@ -284,6 +297,33 @@ pub fn Store::remove(
     self.free.push(current.slot)
     self.count = self.count - 1
   }
+  self.draw_order = None
+}
+
+///|
+/// Sorting depends only on membership and z-index, never on per-frame geometry.
+fn Store::ordered_slots(self : Store) -> Array[Int32] {
+  if self.draw_order is Some(order) {
+    return order
+  }
+  let order : Array[Int32] = []
+  for i in 0..<self.slots.length() {
+    if self.slots[i].entry is Some(entry) && entry.state.path is Some(_) {
+      order.push(i)
+    }
+  }
+  order.sort_by((a, b) => {
+    let left = self.slots[a].entry.unwrap()
+    let right = self.slots[b].entry.unwrap()
+    let z = left.state.z_index.compare(right.state.z_index)
+    if z != 0 {
+      z
+    } else {
+      left.order.compare(right.order)
+    }
+  })
+  self.draw_order = Some(order)
+  order
 }
 
 ///|
@@ -305,28 +345,52 @@ pub fn Store::drawables(
   self : Store,
 ) -> ReadOnlyArray[DrawItem] raise @errors.EngineError {
   let items : Array[DrawItem] = []
-  for i in 0..<self.slots.length() {
+  // Resolve each ancestor once per snapshot, including shared group chains.
+  // The iterative walk also avoids stack growth in deeply nested scenes.
+  let worlds : Array[(@math.Affine2, Double)?] = Array::make(
+    self.slots.length(),
+    None,
+  )
+  let pending : Array[Int32] = []
+  for i in self.ordered_slots() {
     if self.slots[i].entry is Some(entry) && entry.state.path is Some(path) {
-      let mut transform = entry.state.transform
-      let mut opacity = entry.state.style.opacity
-      let mut parent = entry.parent
-      while parent is Some(id) {
-        let ancestor = self.entry(id)
-        transform = ancestor.state.transform.compose(transform)
-        opacity = opacity * ancestor.state.style.opacity
-        parent = ancestor.parent
+      let mut cursor = i
+      while worlds[cursor] is None {
+        pending.push(cursor)
+        match self.slots[cursor].entry.unwrap().parent {
+          Some(parent) => cursor = parent.slot
+          None => break
+        }
       }
-      if !transform.is_finite() {
-        raise @errors.InvalidArgument(
-          "composed transform exceeds finite precision",
-        )
+      while pending.pop() is Some(slot) {
+        let node = self.slots[slot].entry.unwrap()
+        let (transform, opacity) = match node.parent {
+          Some(parent) => {
+            let (world, opacity) = worlds[parent.slot].unwrap()
+            (
+              world.compose(node.state.transform),
+              opacity * node.state.style.opacity,
+            )
+          }
+          None => (node.state.transform, node.state.style.opacity)
+        }
+        worlds[slot] = Some((transform, opacity))
+      }
+      let id : ObjectId = {
+        owner: self.owner,
+        slot: i,
+        generation: self.slots[i].generation,
+      }
+      let (cached, opacity) = worlds[i].unwrap()
+      // A huge shared parent can overflow before a small leaf scale cancels it.
+      // Preserve the original descendant-first evaluation for these rare cases.
+      let transform = if cached.is_finite() {
+        cached
+      } else {
+        self.world_transform(id)
       }
       items.push({
-        id: {
-          owner: self.owner,
-          slot: i,
-          generation: self.slots[i].generation,
-        },
+        id,
         path,
         transform,
         style: { ..entry.state.style, opacity, },
@@ -335,13 +399,5 @@ pub fn Store::drawables(
       })
     }
   }
-  items.sort_by((a, b) => {
-    let z = a.z_index.compare(b.z_index)
-    if z != 0 {
-      z
-    } else {
-      a.order.compare(b.order)
-    }
-  })
   ReadOnlyArray::from_array(items)
 }

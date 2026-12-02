@@ -1,4 +1,4 @@
-.PHONY: check test demo demo-foundation demo-create demo-videos tex-assets lesson-stills lesson-videos dynamics-stills dynamics-videos cnn-video
+.PHONY: check test bench demo demo-foundation demo-create demo-videos tex-assets lesson-stills lesson-videos dynamics-stills dynamics-videos cnn-video
 
 check:
 	moon fmt --check
@@ -7,6 +7,10 @@ check:
 test:
 	moon test --target all --deny-warn
 	moon test --target native --release --deny-warn
+
+bench:
+	moon bench src/geometry src/mobject --target native --release --deny-warn
+	npm run engine:bench
 
 demo: demo-foundation demo-create
 

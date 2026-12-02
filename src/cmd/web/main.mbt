@@ -1,4 +1,42 @@
 ///|
+priv struct BezierGeometry {
+  first : Double
+  second : Double
+  curve : @geometry.Cubic
+  path : @geometry.Path
+  measure : @geometry.PathMeasure
+}
+
+///|
+// Keep one parameter set, rather than an unbounded cache of dragged positions.
+let bezier_cache : Ref[BezierGeometry?] = { val: None, }
+
+///|
+fn bezier_geometry(first : Double, second : Double) -> BezierGeometry raise {
+  if bezier_cache.val is Some(cached) &&
+    cached.first == first &&
+    cached.second == second {
+    return cached
+  }
+  let curve : @geometry.Cubic = {
+    p0: @math.Vec3::new(-4.0, 0.0),
+    p1: @math.Vec3::new(-2.5, first),
+    p2: @math.Vec3::new(2.5, second),
+    p3: @math.Vec3::new(4.0, 0.0),
+  }
+  let path = @geometry.Path::new([@geometry.Contour::new([curve])])
+  let result : BezierGeometry = {
+    first,
+    second,
+    curve,
+    path,
+    measure: path.measure(),
+  }
+  bezier_cache.val = Some(result)
+  result
+}
+
+///|
 /// The browser supplies parameters; all geometry and SVG projection stay in MoonBit.
 fn frame(
   mode : String,
@@ -98,14 +136,10 @@ fn frame(
       values["d"] = @json.Json::number(matrix.d)
     }
     "bezier" => {
-      let curve : @geometry.Cubic = {
-        p0: @math.Vec3::new(-4.0, 0.0),
-        p1: @math.Vec3::new(-2.5, first),
-        p2: @math.Vec3::new(2.5, second),
-        p3: @math.Vec3::new(4.0, 0.0),
-      }
-      let path = @geometry.Path::new([@geometry.Contour::new([curve])])
-      let measure = path.measure()
+      let geometry = bezier_geometry(first, second)
+      let curve = geometry.curve
+      let path = geometry.path
+      let measure = geometry.measure
       let polygon = @geometry.Path::new([
         @geometry.Contour::new([
           @geometry.Cubic::line(curve.p0, curve.p1),

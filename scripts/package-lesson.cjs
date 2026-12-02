@@ -106,6 +106,7 @@ async function packageLesson(options) {
       ...(config ? {} : { narration: { ...lesson.narration, source: 'media/tangent.m4a' } }),
       lessonId: manifest.lessonId, title, interactionUrl: 'index.html', checkpoints }));
     write('assets/engine.js', engine);
+    write('assets/playback.js', fs.readFileSync(path.join(root, 'site/assets/playback.js')));
     const worksheet = config?.worksheet || ['固定 x，改变 h，观察割线斜率怎样趋近导数。', '令 h=0，比较不同 x 处的切线。'];
     const media = config ? null : { audio: 'media/tangent.m4a', video: 'media/tangent.mp4', captions: 'media/tangent.vtt' };
     write('assets/course-data.js', 'globalThis.MoonManimCourse = ' + JSON.stringify({

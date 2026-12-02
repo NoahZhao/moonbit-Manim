@@ -263,3 +263,62 @@ test "undefined tangents and invalid fractions are explicit" {
   @test.assert_raise(() => measure.tangent_at(0.0 / 0.0))
   @test.assert_raise(() => measure.tangent_at(1.0 / 0.0))
 }
+
+///|
+test "arc inversion remains accurate near stationary endpoints and at different scales" {
+  for scale in [1.0e-6, 1.0, 1.0e6] {
+    let start = @math.Vec3::zero()
+    let end = @math.Vec3::new(scale, 0.0)
+    let curves : Array[@geometry.Cubic] = [
+      { p0: start, p1: start, p2: start, p3: end, },
+      { p0: start, p1: end, p2: end, p3: end, },
+      { p0: start, p1: start, p2: end, p3: end, },
+    ]
+    for curve in curves {
+      let measure = @geometry.Path::new([@geometry.Contour::new([curve])]).measure()
+      for
+        fraction in [
+          1.0e-12,
+          1.0e-8,
+          0.001,
+          0.2,
+          0.5,
+          0.99,
+          1.0 - 1.0e-8,
+          1.0 - 1.0e-12,
+        ] {
+        let point = measure.point_at(fraction).unwrap()
+        @test.assert_eq((point.x / scale - fraction).abs() < 2.0e-12, true)
+      }
+    }
+  }
+}
+
+///|
+test "dense inverse sampling is monotone and independent of sampling order" {
+  let path = @geometry.Path::new([
+    @geometry.Contour::new([
+      {
+        p0: @math.Vec3::zero(),
+        p1: @math.Vec3::new(1.0 / 3.0, 0.0),
+        p2: @math.Vec3::new(2.0 / 3.0, 1.0 / 3.0),
+        p3: @math.Vec3::new(1.0, 1.0),
+      },
+    ]),
+  ])
+  let measure = path.measure(tolerance=1.0e-8)
+  let mut previous = -1.0
+  for i in 0..<=1000 {
+    let fraction = i.to_double() / 1000.0
+    let point = measure.point_at(fraction).unwrap()
+    @test.assert_eq(point.x > previous, true)
+    @test.assert_eq(
+      (parabola_length(point.x) - parabola_length(1.0) * fraction).abs() <
+      3.0e-8,
+      true,
+    )
+    ignore(measure.point_at(1.0 - fraction))
+    @test.assert_eq(measure.point_at(fraction), Some(point))
+    previous = point.x
+  }
+}

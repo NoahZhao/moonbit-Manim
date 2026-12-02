@@ -37,6 +37,14 @@ for (const first of [-3, 0, 3]) {
     }
   }
 }
+// Cached arc indices must be invalidated by either control point, and a failed
+// request must not affect future samples of a valid parameter set.
+const retainedBezier = context.MoonManim.render('bezier', 0.37, 2.6, -2.6, 0);
+context.MoonManim.render('bezier', 0.5, -1.2, -2.6, 0);
+context.MoonManim.render('bezier', 0.5, 2.6, 1.2, 0);
+context.MoonManim.render('bezier', 0.5, NaN, 0, 0);
+context.MoonManim.render('bezier', 0.5, 1e308, -1e308, 0);
+assert.equal(context.MoonManim.render('bezier', 0.37, 2.6, -2.6, 0), retainedBezier);
 for (const a of [0.5, 2, 4]) {
   for (const b of [0.5, 3, 4]) {
     for (const t of [0, 0.5, 1]) {

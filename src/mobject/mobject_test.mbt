@@ -84,3 +84,100 @@ test "invalid styles cannot enter or overwrite the store" {
   @test.assert_eq(store.get(id), state)
   @test.assert_raise(() => @mobject.Color::rgb(-0.1, 0.0, 0.0))
 }
+
+///|
+test "cached draw order follows z-index, shape membership and slot reuse" {
+  let store = @mobject.Store::new()
+  let shape = @mobject.ObjectState::shape(@geometry.square(1.0))
+  let a = store.add(shape)
+  let b = store.add(shape)
+  let group = store.add(@mobject.ObjectState::group())
+  let retained = store.drawables()
+  store.set(b, { ..shape, z_index: -1, })
+  @test.assert_eq(store.drawables()[0].id, b)
+  store.set(a, @mobject.ObjectState::group())
+  @test.assert_eq(store.drawables().length(), 1)
+  store.set(group, shape)
+  @test.assert_eq(store.drawables()[1].id, group)
+  store.remove(b)
+  let fresh = store.add(shape)
+  let current = store.drawables()
+  @test.assert_eq(current.length(), 2)
+  @test.assert_eq(current[0].id, group)
+  @test.assert_eq(current[1].id, fresh)
+  @test.assert_eq(retained.length(), 2)
+  @test.assert_eq(retained[0].id, a)
+  @test.assert_eq(retained[1].z_index, 0)
+}
+
+///|
+test "shared ancestor resolution refreshes transforms, opacity and reparenting" {
+  let store = @mobject.Store::new()
+  let group = @mobject.ObjectState::group()
+  let root = store.add({
+    ..group,
+    transform: @math.Affine2::translation(2.0, 3.0),
+    style: { ..group.style, opacity: 0.5, },
+  })
+  let branch = store.add({
+    ..group,
+    transform: @math.Affine2::scaling(2.0, 3.0),
+  })
+  store.reparent(branch, Some(root))
+  let shape = @mobject.ObjectState::shape(@geometry.square(1.0))
+  let a = store.add({
+    ..shape,
+    transform: @math.Affine2::translation(1.0, 1.0),
+  })
+  let b = store.add(shape)
+  store.reparent(a, Some(branch))
+  store.reparent(b, Some(branch))
+  let retained = store.drawables()
+  @test.assert_eq(
+    retained[0].transform.apply(@math.Vec3::zero()),
+    @math.Vec3::new(4.0, 6.0),
+  )
+  store.set(root, { ..group, transform: @math.Affine2::rotation(0.7), })
+  for item in store.drawables() {
+    @test.assert_eq(
+      item.transform
+      .apply(@math.Vec3::new(0.3, -0.2))
+      .near(store.world_transform(item.id).apply(@math.Vec3::new(0.3, -0.2))),
+      true,
+    )
+    @test.assert_eq(item.style.opacity, 1.0)
+  }
+  store.reparent(branch, None)
+  @test.assert_eq(
+    store.drawables()[0].transform.apply(@math.Vec3::zero()),
+    @math.Vec3::new(2.0, 3.0),
+  )
+  @test.assert_eq(retained[0].style.opacity, 0.5)
+  store.remove(branch)
+  @test.assert_eq(store.drawables().length(), 0)
+}
+
+///|
+test "shared world resolution preserves finite leaves under overflowing group products" {
+  let store = @mobject.Store::new()
+  let group = @mobject.ObjectState::group()
+  let a = store.add({
+    ..group,
+    transform: @math.Affine2::scaling(1.0e200, 1.0e200),
+  })
+  let b = store.add({
+    ..group,
+    transform: @math.Affine2::scaling(1.0e200, 1.0e200),
+  })
+  store.reparent(b, Some(a))
+  let shape = @mobject.ObjectState::shape(@geometry.square(1.0))
+  let leaf = store.add({
+    ..shape,
+    transform: @math.Affine2::scaling(1.0e-200, 1.0e-200),
+  })
+  store.reparent(leaf, Some(b))
+  @test.assert_eq(store.drawables()[0].transform, store.world_transform(leaf))
+  @test.assert_eq(store.drawables()[0].transform.is_finite(), true)
+  store.set(leaf, shape)
+  @test.assert_raise(() => store.drawables())
+}
