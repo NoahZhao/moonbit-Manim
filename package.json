@@ -16,6 +16,8 @@
     "site:media": "node scripts/build-site.cjs --media",
     "site:check": "node scripts/check-site.cjs",
     "lesson:check": "node scripts/check-lessons.cjs",
+    "lesson:pack": "node scripts/package-lesson.cjs",
+    "lesson:pack:check": "node --test scripts/package-lesson.test.cjs",
     "narration:check": "node scripts/check-narration.cjs",
     "site:serve": "node scripts/serve-site.cjs"
   },

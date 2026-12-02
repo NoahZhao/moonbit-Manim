@@ -2,9 +2,9 @@
 
 # MoonManim
 
-### 用 MoonBit 把数学变成可以运行、检查和探索的过程
+### 一次制作，可讲解、可交互、可交付的数学课程
 
-一个面向数学教学与科学可视化的程序化动画引擎：同一份场景描述，同时生成可交互网页、逐帧 SVG 和离线视频。
+用 MoonBit 编写的数学课程与动画引擎：让教师、课程团队和教育平台复用同一份数学模型，生成交互实验、视频和课堂材料，减少多份内容分别维护的工作。
 
 [![Mooncakes v0.1.0](https://img.shields.io/badge/Mooncakes-v0.1.0-3169E0)](https://mooncakes.io/docs/NoahZhao/moonmanim@0.1.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -19,12 +19,41 @@
 
 </div>
 
+## 现在能解决什么问题
+
+| 使用者 | 实际任务 | 现在可以拿到的结果 |
+| --- | --- | --- |
+| 教师与助教 | 讲清割线如何趋近切线，组织预测与参数实验 | 可暂停并接管参数的课程、学生记录单、教师参考答案、六章关键帧 |
+| 课程与教材团队 | 同一个知识点同时准备视频、插图和网页互动 | SVG / PNG、视频、字幕、章节与参数数据，数学变化逻辑集中维护 |
+| 算法培训讲师 | 解释卷积、ReLU 和池化的中间过程 | 已有逐步演示视频与可修改的 MoonBit 场景源码 |
+| 教育平台开发者 | 评估数学互动内容的接入与交付 | 静态网页示例、JSON 字符串浏览器桥接、带版本和文件校验值的课程资源包；正式 LMS 适配仍待开发 |
+
+### 先交付一份真正能用的课件
+
+```sh
+npm ci
+npm run lesson:pack
+node output/lesson-pack/verify.cjs
+```
+
+`output/lesson-pack/` 包含割线课程的六组 SVG/PNG 关键帧、视频与字幕、学生记录单、教师指南、章节 CSV 和课程 JSON。图片、视频与讲义可以离线使用；参数交互仍通过在线链接访问。打包使用已提交的浏览器引擎和媒体，不要求 MoonBit 或 FFmpeg，且不会覆盖已有交付目录。
+
+这让项目从“能演示效果”进一步走到“能交给教师和内容团队使用”。完整操作与验收见[课堂交付教程](docs/classroom-delivery.zh-CN.md)。目前交付包只支持割线课程，其余案例仍按原有工作流使用。
+
+## 未来商业价值在哪里
+
+项目的商业化方向是围绕课程模型提供**课程内容定制、数字教材集成、机构部署和持续维护服务**。同一模型的多种输出、可检查的参数状态和可追溯的交付包，可以为这些服务提供技术基础。
+
+先以教师和课程团队的小规模试用验证备课、改稿和交付成本，再评估模板产品、平台 SDK 与托管服务。开源内核继续采用 MIT；付费产品、账号计费、LMS 适配、学习分析和服务等级承诺尚未实现，商业需求和付费意愿也仍需验证。具体用户、交付物、验证指标和分阶段路线见[实用价值与商业化路线](docs/product-value.zh-CN.md)。
+
 ## 文档与教程
 
 第一次使用建议按「入门 → 参数动画 → 教学场景」的顺序阅读。教程中的命令默认在仓库根目录执行。
 
 | 你想做什么 | 从这里开始 |
 | --- | --- |
+| 直接拿现有课程备课、发放材料与验收交付 | [课堂交付教程](docs/classroom-delivery.zh-CN.md) |
+| 了解用户价值、未来付费方向和验证路线 | [实用价值与商业化路线](docs/product-value.zh-CN.md) |
 | 本地预览、生成第一张 SVG、理解依赖 | [入门指南](docs/getting-started.zh-CN.md) |
 | 自己写场景，让参数带动点和辅助线 | [教程：第一个参数驱动动画](docs/tutorial-trackers.zh-CN.md) |
 | 编排公式推导、坐标系和面积证明 | [教学开发说明](docs/teaching.zh-CN.md) |
@@ -266,6 +295,7 @@ moon test --target all --deny-warn
 moon test --target native --release --deny-warn
 npm run site:check
 npm run lesson:check
+npm run lesson:pack:check
 ```
 
 ## 项目结构
